@@ -824,6 +824,34 @@
 
         /* ===== 响应式 ===== */
         @media (max-width: 768px) {
+            /* 移动端滚动放开 */
+            body {
+                overflow-y: auto;
+                height: auto;
+                overflow-x: hidden;
+            }
+            #scroll-container {
+                transform: none !important;
+            }
+            .section {
+                height: auto;
+                min-height: 100vh;
+                padding: 60px 5% 40px;
+            }
+            /* 强制所有内容可见（避免因滚动引擎未触发而隐藏） */
+            .section-inner {
+                opacity: 1 !important;
+                filter: blur(0px) !important;
+            }
+            /* 能力 & 中文简介区块：顶部对齐 + 内边距 */
+            .section-ability,
+            .section-about {
+                justify-content: flex-start !important;
+                align-items: flex-start !important;
+                padding-top: 80px !important;
+                padding-bottom: 40px !important;
+            }
+
             .nav-links {
                 display: none;
                 flex-direction: column;
@@ -961,8 +989,8 @@
             <div class="hero-right"></div>
         </section>
 
-        <!-- 区块1: 能力 -->
-        <section class="section" data-index="1">
+        <!-- 区块1: 能力（添加 section-ability 类，用于移动端单独样式） -->
+        <section class="section section-ability" data-index="1">
             <div class="section-inner" id="section1Inner">
                 <div class="section-label">/ 能力核心</div>
                 <div class="ability-grid">
@@ -1004,8 +1032,8 @@
             </div>
         </section>
 
-        <!-- 区块2: 中文简介 -->
-        <section class="section" data-index="2">
+        <!-- 区块2: 中文简介（添加 section-about 类） -->
+        <section class="section section-about" data-index="2">
             <div class="section-inner" id="section2Inner">
                 <div class="section-label">/ 关于我</div>
                 <div class="profile-grid">
@@ -1355,8 +1383,10 @@
         });
 
         // ============================================================
-        // 滚动引擎
+        // 滚动引擎（仅在桌面端生效）
         // ============================================================
+        const isMobile = window.innerWidth <= 768;
+
         const containerEl = document.getElementById('scroll-container');
         const sections = document.querySelectorAll('.section');
         const sectionCount = sections.length;
@@ -1372,6 +1402,15 @@
         updateSectionPositions();
 
         function goToSection(idx) {
+            // 移动端使用 scrollIntoView 代替位移
+            if (isMobile) {
+                if (idx >= 0 && idx < sections.length) {
+                    sections[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                updateNavActive(idx);
+                return;
+            }
+            // 桌面端原有逻辑
             if (idx < 0) idx = 0;
             if (idx >= sectionCount) idx = sectionCount - 1;
             const targetPos = idx * containerHeight;
@@ -1387,6 +1426,7 @@
         }
         window.goToSection = goToSection;
 
+        // 导航点击
         document.querySelectorAll('.nav-links a[data-target]').forEach(link => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -1414,72 +1454,90 @@
             }
         }
 
-        let wheelAccumulator = 0;
-        const WHEEL_THRESHOLD = 40;
-        document.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            if (isScrolling) return;
-            wheelAccumulator += e.deltaY;
-            if (Math.abs(wheelAccumulator) >= WHEEL_THRESHOLD) {
-                const dir = wheelAccumulator > 0 ? 1 : -1;
-                const nextIdx = Math.max(0, Math.min(sectionCount - 1, currentSection + dir));
-                if (nextIdx !== currentSection) {
-                    goToSection(nextIdx);
+        // 仅在桌面端绑定滚动事件
+        if (!isMobile) {
+            let wheelAccumulator = 0;
+            const WHEEL_THRESHOLD = 40;
+            document.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                if (isScrolling) return;
+                wheelAccumulator += e.deltaY;
+                if (Math.abs(wheelAccumulator) >= WHEEL_THRESHOLD) {
+                    const dir = wheelAccumulator > 0 ? 1 : -1;
+                    const nextIdx = Math.max(0, Math.min(sectionCount - 1, currentSection + dir));
+                    if (nextIdx !== currentSection) {
+                        goToSection(nextIdx);
+                    }
+                    wheelAccumulator = 0;
                 }
-                wheelAccumulator = 0;
-            }
-        }, { passive: false });
+            }, { passive: false });
 
-        let touchStartY = 0;
-        let touchAccumulator = 0;
-        const TOUCH_THRESHOLD = 50;
-        document.addEventListener('touchstart', (e) => {
-            touchStartY = e.touches[0].clientY;
-            touchAccumulator = 0;
-        }, { passive: true });
-        document.addEventListener('touchmove', (e) => {
-            if (isScrolling) return;
-            const deltaY = touchStartY - e.touches[0].clientY;
-            touchAccumulator += deltaY;
-            touchStartY = e.touches[0].clientY;
-            if (Math.abs(touchAccumulator) >= TOUCH_THRESHOLD) {
-                const dir = touchAccumulator > 0 ? 1 : -1;
-                const nextIdx = Math.max(0, Math.min(sectionCount - 1, currentSection + dir));
-                if (nextIdx !== currentSection) {
-                    goToSection(nextIdx);
-                }
+            let touchStartY = 0;
+            let touchAccumulator = 0;
+            const TOUCH_THRESHOLD = 50;
+            document.addEventListener('touchstart', (e) => {
+                touchStartY = e.touches[0].clientY;
                 touchAccumulator = 0;
-            }
-        }, { passive: true });
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (isScrolling) return;
+                const deltaY = touchStartY - e.touches[0].clientY;
+                touchAccumulator += deltaY;
+                touchStartY = e.touches[0].clientY;
+                if (Math.abs(touchAccumulator) >= TOUCH_THRESHOLD) {
+                    const dir = touchAccumulator > 0 ? 1 : -1;
+                    const nextIdx = Math.max(0, Math.min(sectionCount - 1, currentSection + dir));
+                    if (nextIdx !== currentSection) {
+                        goToSection(nextIdx);
+                    }
+                    touchAccumulator = 0;
+                }
+            }, { passive: true });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                e.preventDefault();
-                const nextIdx = Math.min(sectionCount - 1, currentSection + 1);
-                if (nextIdx !== currentSection) goToSection(nextIdx);
-            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                e.preventDefault();
-                const prevIdx = Math.max(0, currentSection - 1);
-                if (prevIdx !== currentSection) goToSection(prevIdx);
-            }
-        });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    const nextIdx = Math.min(sectionCount - 1, currentSection + 1);
+                    if (nextIdx !== currentSection) goToSection(nextIdx);
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    const prevIdx = Math.max(0, currentSection - 1);
+                    if (prevIdx !== currentSection) goToSection(prevIdx);
+                }
+            });
 
-        window.addEventListener('resize', () => {
-            updateSectionPositions();
-            const targetPos = currentSection * containerHeight;
-            containerEl.style.transform = `translateY(-${targetPos}px)`;
-            currentScroll = targetPos;
-            targetScroll = targetPos;
-        });
+            window.addEventListener('resize', () => {
+                updateSectionPositions();
+                const targetPos = currentSection * containerHeight;
+                containerEl.style.transform = `translateY(-${targetPos}px)`;
+                currentScroll = targetPos;
+                targetScroll = targetPos;
+            });
+        } else {
+            // 移动端：直接显示所有内容，并触发可见动画
+            document.querySelectorAll('.section-inner').forEach(el => el.classList.add('visible'));
+            // 初始高亮首页
+            updateNavActive(0);
+            // 监听 resize 以保持滚动正常
+            window.addEventListener('resize', () => {});
+        }
 
+        // 初始定位（桌面端才执行位移）
         setTimeout(() => {
-            containerEl.style.transform = 'translateY(0px)';
-            currentScroll = 0;
-            targetScroll = 0;
-            currentSection = 0;
-            isScrolling = false;
-            goToSection(0);
+            if (!isMobile) {
+                containerEl.style.transform = 'translateY(0px)';
+                currentScroll = 0;
+                targetScroll = 0;
+                currentSection = 0;
+                isScrolling = false;
+                goToSection(0);
+            } else {
+                // 移动端确保已显示所有内容
+                document.querySelectorAll('.section-inner').forEach(el => el.classList.add('visible'));
+                updateNavActive(0);
+            }
         }, 100);
+
 
         // ============================================================
         // 涟漪（点击水波）
@@ -1683,8 +1741,6 @@
         let particleCount = 0;
 
         // ---- 自定义自转轴（头尾连接线方向） ----
-        // 由于模型原始中轴线可能不是 Y，我们定义一个方向向量 (1,1,-1) 归一化
-        // 这个向量代表模型在局部空间中的头尾方向，可根据实际模型微调
         const localSpinAxis = new THREE.Vector3(-1, 1, 1).normalize();
 
         // ========== 程序化水母（后备方案） ==========
@@ -1738,7 +1794,6 @@
             });
 
             particleSystem = new THREE.Points(geo, mat);
-            // 不再预设旋转，让模型保持原始方向（程序化生成的是Y轴朝上）
             particleSystem.scale.set(1, 1, 1);
 
             orientationGroup.add(particleSystem);
@@ -1793,7 +1848,6 @@
                 }
 
                 particleSystem = new THREE.Points(geo, mat);
-                // 不预设任何旋转，保留模型原始朝向
                 particleSystem.scale.set(1, 1, 1);
 
                 orientationGroup.add(particleSystem);
@@ -1843,12 +1897,10 @@
             const elapsed = clock.getElapsedTime();
 
             if (particleSystem && originalPositions) {
-                // 更新父组矩阵
                 jellyfishGroup.updateMatrixWorld();
 
                 const positions = particleSystem.geometry.attributes.position.array;
 
-                // 鼠标坐标转换到 particleSystem 局部空间
                 const localMouse = mouseWorldPos.clone();
                 particleSystem.worldToLocal(localMouse);
 
@@ -1885,18 +1937,14 @@
                 }
                 particleSystem.geometry.attributes.position.needsUpdate = true;
 
-                // ★★★ 烤肉串自转：绕自定义轴 localSpinAxis 旋转（原地自转，不画圈） ★★★
                 particleSystem.rotateOnAxis(localSpinAxis, 0.004);
             }
 
-            // 心跳缩放（收缩-扩张）
             const pulse = 1 + Math.sin(elapsed * 1.5) * 0.04;
             jellyfishGroup.scale.set(12 * pulse, 12 * pulse, 12 * pulse);
             
-            // 上下浮动（最外层）
             jellyfishGroup.position.y = Math.sin(elapsed * 0.35) * 0.08 + 0.2;
 
-            // 背景粒子漂移
             const pos = particles.geometry.attributes.position.array;
             for (let i = 0; i < pCount * 3; i++) {
                 pos[i] += (Math.random() - 0.5) * 0.001;
