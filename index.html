@@ -852,6 +852,32 @@
                 padding-bottom: 40px !important;
             }
 
+            /* ---------- 修复 Hero 区块在移动端的显示 ---------- */
+            #section-hero {
+                flex-direction: column;
+                min-height: 100vh;
+                height: auto;
+            }
+            #section-hero .hero-left {
+                width: 100%;
+                height: auto;
+                min-height: 60vh;
+                padding: 80px 6% 20px;
+                justify-content: center;
+                gap: 2rem;
+            }
+            #section-hero .hero-right {
+                display: none;
+            }
+            .quote-wrapper {
+                margin-top: 0;
+                animation: float 4s ease-in-out infinite;
+            }
+            .hero-profile {
+                margin-bottom: 0;
+                flex-shrink: 0;
+            }
+            /* 其他已有移动端样式保持不变 */
             .nav-links {
                 display: none;
                 flex-direction: column;
@@ -867,15 +893,6 @@
             }
             .nav-links.open { display: flex; }
             .menu-toggle { display: flex; }
-            #section-hero {
-                flex-direction: column;
-            }
-            #section-hero .hero-left {
-                width: 100%;
-                height: 50vh;
-                padding: 8% 6% 4%;
-            }
-            #section-hero .hero-right { display: none; }
             .ability-grid {
                 flex-direction: column;
                 align-items: center;
@@ -989,7 +1006,7 @@
             <div class="hero-right"></div>
         </section>
 
-        <!-- 区块1: 能力（添加 section-ability 类，用于移动端单独样式） -->
+        <!-- 区块1: 能力（添加 section-ability 类） -->
         <section class="section section-ability" data-index="1">
             <div class="section-inner" id="section1Inner">
                 <div class="section-label">/ 能力核心</div>
